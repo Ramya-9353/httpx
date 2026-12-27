@@ -197,6 +197,36 @@ def test_response_fallback_to_utf8_encoding():
     assert response.encoding == "utf-8"
 
 
+@pytest.mark.parametrize(
+    "charset",
+    [
+        "base64_codec",
+        "bz2_codec",
+        "hex_codec",
+        "quopri_codec",
+        "uu_codec",
+        "zlib_codec",
+        "rot_13",
+        "idna",
+        "undefined",
+    ],
+)
+def test_response_fallback_to_utf8_encoding_for_non_text_codec(charset):
+    """
+    Fallback to utf-8 if the charset in the Content-Type header names a codec
+    that cannot decode content into text.
+    """
+    headers = {"Content-Type": f"text-plain; charset={charset}"}
+    content = "おはようございます。".encode("utf-8")
+    response = httpx.Response(
+        200,
+        content=content,
+        headers=headers,
+    )
+    assert response.text == "おはようございます。"
+    assert response.encoding == "utf-8"
+
+
 def test_response_no_charset_with_ascii_content():
     """
     A response with ascii encoded content should decode correctly,

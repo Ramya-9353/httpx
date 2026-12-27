@@ -55,13 +55,17 @@ SENSITIVE_HEADERS = {"authorization", "proxy-authorization"}
 
 def _is_known_encoding(encoding: str) -> bool:
     """
-    Return `True` if `encoding` is a known codec.
+    Return `True` if `encoding` is a codec that can decode byte content into text.
+
+    `codecs.lookup()` also resolves byte-to-byte codecs such as 'zlib_codec',
+    along with anything a third party has added with `codecs.register()`, so we
+    check the incremental decoder that `TextDecoder` will construct instead.
     """
     try:
-        codecs.lookup(encoding)
-    except LookupError:
+        decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
+        return isinstance(decoder.decode(b"", True), str)
+    except Exception:
         return False
-    return True
 
 
 def _normalize_header_key(key: str | bytes, encoding: str | None = None) -> bytes:
